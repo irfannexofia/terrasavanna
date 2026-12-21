@@ -4,7 +4,8 @@ export const SITE = {
   name: 'Terra Savanna',
   legalName: 'Terra Savanna House of Interior',
   domain: 'terrasavanna.com',
-  url: 'https://terrasavanna.com',
+  // Vercel serves the site on www (the bare domain 308-redirects there), so canonicals must use it
+  url: 'https://www.terrasavanna.com',
   description:
     'Terra Savanna — studio desain interior, design & build, dan custom furniture di BSD. Melayani apartemen, rumah, kantor, dan ruang komersial di Jabodetabek, Medan, dan Makassar.',
   phone: '+6285121318760',
