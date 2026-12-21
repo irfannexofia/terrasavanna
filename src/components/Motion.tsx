@@ -2,6 +2,8 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
 
 /**
  * Scroll-driven motion for the whole site:
@@ -12,6 +14,21 @@ import { useEffect } from 'react'
  */
 export function Motion() {
   const pathname = usePathname()
+
+  // Inertial smooth scrolling for mouse wheels and trackpads (touch keeps native scrolling).
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return
+    const lenis = new Lenis({
+      autoRaf: true,
+      lerp: 0.09,
+      wheelMultiplier: 0.9,
+      anchors: { offset: -80 },
+      stopInertiaOnNavigate: true,
+      // let the 3D tour keep the wheel for zooming
+      prevent: (node) => !!node.closest?.('.tour__stage'),
+    })
+    return () => lenis.destroy()
+  }, [])
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches

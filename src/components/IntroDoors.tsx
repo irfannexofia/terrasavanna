@@ -78,7 +78,7 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js')
       if (disposed) return
 
-      const dpr = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5)
+      let dpr = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5)
       let renderer: InstanceType<typeof THREE.WebGLRenderer>
       try { renderer = new THREE.WebGLRenderer({ antialias: dpr < 1.4, alpha: true, powerPreference: 'high-performance' }) } catch { setMode('static'); return }
       renderer.setPixelRatio(dpr)
@@ -213,6 +213,9 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       let cx = 0
       let cy = 0
       let lastOpen = -1
+      let lastFrame = 0
+      let slow = 16
+      let frames = 0
       renderer.setAnimationLoop(() => {
         if (!visible || open >= 0.999) return
         cx += (mx * 0.35 - cx) * 0.08
@@ -251,6 +254,19 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
         camera.position.set(cx, cy, CAM_Z + 0.5 * (1 - build) - 1.1 * open)
         camera.lookAt(0, 0, 0)
         renderer.render(scene, camera)
+        // adaptive resolution: if frames come in slow, render fewer pixels
+        const now = performance.now()
+        if (lastFrame && now - lastFrame < 100) {
+          slow = slow * 0.9 + (now - lastFrame) * 0.1
+          if (++frames > 30 && slow > 24 && dpr > 0.75) {
+            dpr = Math.max(0.75, dpr - 0.25)
+            renderer.setPixelRatio(dpr)
+            resize()
+            frames = 0
+            slow = 16
+          }
+        }
+        lastFrame = now
         if (first) { first = false; host.classList.add('is-live') }
       })
 
