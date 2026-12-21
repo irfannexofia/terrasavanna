@@ -19,12 +19,15 @@ export function HeroCinematic() {
   const [index, setIndex] = useState(0)
   const [prev, setPrev] = useState<number | null>(null)
   const [playing, setPlaying] = useState(true)
+  // only download a slide once it is (about to be) shown, instead of all five up front
+  const [loaded, setLoaded] = useState(() => new Set([0, 1]))
   const root = useRef<HTMLElement>(null)
 
   const go = (next: number) => {
     if (next === index) return
     setPrev(index)
     setIndex(next)
+    setLoaded((set) => (set.has(next) && set.has((next + 1) % SLIDES.length) ? set : new Set([...set, next, (next + 1) % SLIDES.length])))
   }
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function HeroCinematic() {
       <div className="cine__stage">
         {SLIDES.map((s, i) => (
           <div key={s.src} className={`cine__slide${i === index ? ' is-active' : ''}${i === prev ? ' is-prev' : ''}`} aria-hidden={i !== index}>
-            <Image src={s.src} alt={s.alt} fill priority={i === 0} sizes="100vw" quality={85} />
+            {loaded.has(i) && <Image src={s.src} alt={s.alt} fill priority={i === 0} loading={i === 0 ? undefined : 'eager'} sizes="100vw" quality={85} />}
           </div>
         ))}
         <div className="cine__shade" />

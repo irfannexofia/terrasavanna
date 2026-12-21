@@ -780,7 +780,7 @@ em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
 .cine__slide img { object-fit: cover; }
 .cine__slide.is-prev { opacity: 1; z-index: 1; }
 .cine__slide.is-active { opacity: 1; z-index: 2; animation: cine-wipe 1.3s cubic-bezier(0.77, 0, 0.18, 1) both; }
-.cine__slide.is-active img { animation: kenburns 8s linear both; }
+.cine__slide.is-active img { animation: kenburns 8s linear both; will-change: transform; }
 .cine__slide:nth-child(even).is-active img { animation-name: kenburns-alt; }
 .cine--first .cine__slide.is-active { animation: none; }
 @keyframes cine-wipe { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
@@ -791,7 +791,7 @@ em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
   linear-gradient(90deg, rgba(20, 17, 14, 0.78) 0%, rgba(20, 17, 14, 0.35) 45%, rgba(20, 17, 14, 0.05) 75%),
   linear-gradient(0deg, rgba(20, 17, 14, 0.75) 0%, rgba(20, 17, 14, 0) 45%),
   linear-gradient(180deg, rgba(20, 17, 14, 0.45) 0%, rgba(20, 17, 14, 0) 25%); }
-.cine__grain { position: absolute; inset: 0; z-index: 4; opacity: 0.12; mix-blend-mode: overlay; pointer-events: none;
+.cine__grain { position: absolute; inset: 0; z-index: 4; opacity: 0.05; pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 .cine__content { position: relative; z-index: 5; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(1.5rem, 4vw, 3.75rem); padding-bottom: clamp(7.5rem, 12vh, 8.5rem); max-width: 1280px; translate: calc(var(--mx) * 10px) calc(var(--my) * 6px); transition: translate 0.9s var(--ease-out); }
@@ -807,10 +807,10 @@ em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
 .cine__intro { max-width: 28rem; font-size: 1.02rem; line-height: 1.65; color: rgba(244, 241, 237, 0.78); }
 .cine__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .cine .hero-in { animation-delay: calc(var(--d, 0) * 130ms + 450ms); }
-.btn--glass { background: rgba(244, 241, 237, 0.1); color: var(--text-light); border-color: rgba(244, 241, 237, 0.35); backdrop-filter: blur(10px); }
+.btn--glass { background: rgba(244, 241, 237, 0.14); color: var(--text-light); border-color: rgba(244, 241, 237, 0.35); }
 .btn--glass:hover { background: rgba(244, 241, 237, 0.2); }
 
-.cine__card { position: absolute; z-index: 6; right: clamp(1rem, 3vw, 2.5rem); bottom: clamp(1rem, 3vw, 2.5rem); width: min(320px, calc(100% - 2rem)); padding: 1.1rem 1.2rem 1.2rem; border-radius: 16px; background: rgba(28, 24, 21, 0.42); border: 1px solid rgba(244, 241, 237, 0.16); backdrop-filter: blur(16px) saturate(1.2); }
+.cine__card { position: absolute; z-index: 6; right: clamp(1rem, 3vw, 2.5rem); bottom: clamp(1rem, 3vw, 2.5rem); width: min(320px, calc(100% - 2rem)); padding: 1.1rem 1.2rem 1.2rem; border-radius: 16px; background: rgba(28, 24, 21, 0.68); border: 1px solid rgba(244, 241, 237, 0.16); }
 .cine__card-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; }
 .cine__card-head i { font-style: normal; color: rgba(244, 241, 237, 0.5); }
 .cine__card-head button { border: 0; background: none; color: rgba(244, 241, 237, 0.7); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -867,3 +867,8 @@ em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
 .js-motion .intro:not(.is-revealed) .cine * { animation-play-state: paused !important; }
 .intro--static { height: auto; margin-top: 0; }
 .intro--static .intro__sticky { position: static; height: auto; padding-top: 0; overflow: visible; }
+
+/* Performance: live blur behind the sticky header is costly while scrolling on phones */
+@media (max-width: 760px), (pointer: coarse) {
+  .site-header { backdrop-filter: none; background: color-mix(in srgb, var(--bg) 96%, transparent); }
+}

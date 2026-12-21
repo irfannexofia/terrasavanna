@@ -18,11 +18,11 @@ function paintWood(w: number, h: number) {
   const ctx = canvas.getContext('2d')!
   const img = ctx.createImageData(w, h)
   const r = Math.random
-  const BOARD = 128
+  const BOARD = w / 8
   const boards = Array.from({ length: Math.ceil(w / BOARD) }, () => ({
     tone: 0.85 + r() * 0.3,
     cx: BOARD * (0.2 + r() * 0.6),
-    spread: 260 + r() * 520,
+    spread: (260 + r() * 520) * (BOARD / 128) ** 2,
     freq: 4 + r() * 5,
     phase: r() * 10,
     wf: 0.002 + r() * 0.004,
@@ -36,7 +36,7 @@ function paintWood(w: number, h: number) {
     const lx = x % BOARD
     const p = pore[x] * 0.6 + pore[(x + 1) % w] * 0.4
     for (let y = 0; y < h; y++) {
-      const drift = Math.sin(y * b.wf + b.wp) * 18 + Math.sin(y * b.wf * 3.1 + b.wp) * 6
+      const drift = (Math.sin(y * b.wf * (1536 / h) + b.wp) * 18 + Math.sin(y * b.wf * 3.1 * (1536 / h) + b.wp) * 6) * (BOARD / 128)
       const d = lx - b.cx - drift
       // contours of (d^2 + y) are nested arches: the cathedral figure of flat-sawn wood
       const ring = (d * d) / b.spread + (y / h) * b.freq * 2.2 + b.phase
@@ -78,9 +78,10 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js')
       if (disposed) return
 
+      const dpr = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5)
       let renderer: InstanceType<typeof THREE.WebGLRenderer>
-      try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }) } catch { setMode('static'); return }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+      try { renderer = new THREE.WebGLRenderer({ antialias: dpr < 1.4, alpha: true, powerPreference: 'high-performance' }) } catch { setMode('static'); return }
+      renderer.setPixelRatio(dpr)
       renderer.toneMapping = THREE.ACESFilmicToneMapping
       renderer.toneMappingExposure = 1.1
       renderer.setClearColor(0x000000, 0)
@@ -103,14 +104,21 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       const CAM_Z = 6
 
       // Materials
-      const woodCanvas = paintWood(1024, 1536)
+      const woodCanvas = paintWood(512, 1024)
       const wood = new THREE.CanvasTexture(woodCanvas)
       wood.colorSpace = THREE.SRGBColorSpace
       wood.wrapS = wood.wrapT = THREE.RepeatWrapping
-      wood.anisotropy = renderer.capabilities.getMaxAnisotropy()
+      wood.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
       const bump = new THREE.CanvasTexture(woodCanvas)
       bump.wrapS = bump.wrapT = THREE.RepeatWrapping
       const slatMat = new THREE.MeshStandardMaterial({ map: wood, bumpMap: bump, bumpScale: 0.12, roughness: 0.5, metalness: 0 })
+      // every slat samples its own strip of the board texture via a per-instance UV offset
+      slatMat.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute vec2 uvOffset;')
+          .replace('#include <uv_vertex>', 'vec2 slatUv = uv * vec2(0.05, 0.9) + uvOffset;\n' +
+            THREE.ShaderChunk.uv_vertex.replace(/\bMAP_UV\b/g, 'slatUv').replace(/\bBUMPMAP_UV\b/g, 'slatUv'))
+      }
       const backMat = new THREE.MeshStandardMaterial({ color: '#0b0806', roughness: 1 })
       const bronze = new THREE.MeshStandardMaterial({ color: '#c79a62', metalness: 1, roughness: 0.28 })
       const glowMat = new THREE.MeshBasicMaterial({ color: '#ffcf8a', transparent: true })
@@ -119,31 +127,34 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       const H = 6
       const PITCH = 0.1
       const DOOR_W = 6.2
-      type Slat = { mesh: InstanceType<typeof THREE.Mesh>; delay: number; dir: number; spin: number }
-      const slats: Slat[] = []
+      type Slat = { x: number; delay: number; dir: number; spin: number }
+      const count = Math.ceil(DOOR_W / PITCH)
+      const slatGeo = new RoundedBoxGeometry(PITCH * 0.7, H, 0.07, 2, 0.006)
+      const doors: { inst: InstanceType<typeof THREE.InstancedMesh>; slats: Slat[] }[] = []
       const edges: InstanceType<typeof THREE.Mesh>[] = []
       const buildDoor = (side: -1 | 1) => {
         const group = new THREE.Group()
-        const count = Math.ceil(DOOR_W / PITCH)
+        const geo = slatGeo.clone()
+        const offs = new Float32Array(count * 2)
+        const slats: Slat[] = []
         for (let i = 0; i < count; i++) {
-          const g = new RoundedBoxGeometry(PITCH * 0.7, H, 0.07, 2, 0.006)
-          const uv = g.attributes.uv
-          // stay inside one 128px board of the 1024px texture (strip = 0.05 = 51px)
-          const u0 = (Math.floor(Math.random() * 8) * 128 + 4 + Math.random() * 70) / 1024
-          const v0 = Math.random()
-          for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * 0.05, v0 + uv.getY(k) * 0.9)
-          const mesh = new THREE.Mesh(g, slatMat)
-          mesh.position.x = side * (PITCH / 2 + i * PITCH + 0.02)
+          // stay inside one board (1/8 of the texture): strip width 0.05
+          offs[i * 2] = Math.floor(Math.random() * 8) / 8 + 0.004 + Math.random() * 0.068
+          offs[i * 2 + 1] = Math.random()
           // assemble from the centre outwards, with a little jitter
-          slats.push({ mesh, delay: Math.min(1, i / 44) * 0.62 + Math.random() * 0.08, dir: i % 2 ? 1 : -1, spin: (Math.random() - 0.5) * 0.5 })
-          group.add(mesh)
+          slats.push({ x: side * (PITCH / 2 + i * PITCH + 0.02), delay: Math.min(1, i / 44) * 0.62 + Math.random() * 0.08, dir: i % 2 ? 1 : -1, spin: (Math.random() - 0.5) * 0.5 })
         }
+        geo.setAttribute('uvOffset', new THREE.InstancedBufferAttribute(offs, 2))
+        const inst = new THREE.InstancedMesh(geo, slatMat, count)
+        inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+        inst.frustumCulled = false
+        doors.push({ inst, slats })
         const back = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W + 0.2, H), backMat)
         back.position.set(side * (DOOR_W / 2 + 0.05), 0, -0.05)
         const edge = new THREE.Mesh(new THREE.BoxGeometry(0.035, H, 0.1), bronze)
         edge.position.set(side * 0.0175, 0, 0.01)
         edges.push(edge)
-        group.add(back, edge)
+        group.add(inst, back, edge)
         scene.add(group)
         return group
       }
@@ -154,10 +165,12 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       scene.add(seam)
 
       let halfW = 2
+      let last = -1
       const resize = () => {
         const w = host.clientWidth
         const h = host.clientHeight
         renderer.setSize(w, h, false)
+        last = -1
         camera.aspect = w / h
         // keep the wall filling the frame on portrait screens
         camera.fov = camera.aspect < 1 ? 50 : 35
@@ -196,22 +209,35 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
       window.addEventListener('pointermove', onMove, { passive: true })
       readScroll()
 
-      const t0 = performance.now()
+      const dummy = new THREE.Object3D()
       let cx = 0
       let cy = 0
+      let lastOpen = -1
       renderer.setAnimationLoop(() => {
         if (!visible || open >= 0.999) return
-        const time = (performance.now() - t0) / 1000
+        cx += (mx * 0.35 - cx) * 0.08
+        cy += (-my * 0.2 - cy) * 0.08
+        const settled = Math.abs(mx * 0.35 - cx) < 0.0005 && Math.abs(-my * 0.2 - cy) < 0.0005
+        // render on demand: nothing moves unless the visitor scrolls or moves the pointer
+        if (!first && settled && build === last && open === lastOpen) return
+        const buildChanged = build !== last
+        last = build
+        lastOpen = open
         const travel = halfW * 1.25 + 0.4
         // phase 1: slats slide in vertically and lock into the wall
-        for (const s of slats) {
-          const a = smooth(s.delay, s.delay + 0.3, build)
-          const k = 1 - a
-          s.mesh.position.y = s.dir * H * 1.15 * k
-          s.mesh.position.z = 0.9 * k * k
-          s.mesh.rotation.z = s.spin * k
-          s.mesh.rotation.y = s.dir * 0.9 * k
-          s.mesh.visible = a > 0.001
+        if (buildChanged) {
+          for (const { inst, slats } of doors) {
+            slats.forEach((s, i) => {
+              const a = smooth(s.delay, s.delay + 0.3, build)
+              const k = 1 - a
+              dummy.position.set(s.x, s.dir * H * 1.15 * k, 0.9 * k * k)
+              dummy.rotation.set(0, s.dir * 0.9 * k, s.spin * k)
+              dummy.scale.setScalar(a > 0.001 ? 1 : 0)
+              dummy.updateMatrix()
+              inst.setMatrixAt(i, dummy.matrix)
+            })
+            inst.instanceMatrix.needsUpdate = true
+          }
         }
         const edgeIn = smooth(0.85, 1, build)
         for (const e of edges) { e.scale.y = Math.max(0.001, edgeIn); e.visible = edgeIn > 0.001 }
@@ -221,10 +247,7 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
         left.rotation.y = -0.55 * open
         right.rotation.y = 0.55 * open
         left.position.z = right.position.z = -0.6 * open
-        glowMat.opacity = edgeIn * (1 - smooth(0, 0.25, open)) * (0.75 + Math.sin(time * 2) * 0.15)
-        key.position.x = -6 + Math.sin(time * 0.4) * 1.2
-        cx += (mx * 0.35 - cx) * 0.06
-        cy += (-my * 0.2 - cy) * 0.06
+        glowMat.opacity = edgeIn * (1 - smooth(0, 0.25, open)) * 0.8
         camera.position.set(cx, cy, CAM_Z + 0.5 * (1 - build) - 1.1 * open)
         camera.lookAt(0, 0, 0)
         renderer.render(scene, camera)
@@ -239,6 +262,7 @@ export function IntroDoors({ children }: { children: React.ReactNode }) {
         window.removeEventListener('pointermove', onMove)
         scene.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) m.geometry.dispose() })
         ;[slatMat, backMat, bronze, glowMat].forEach((m) => m.dispose())
+        slatGeo.dispose()
         wood.dispose()
         bump.dispose()
         pmrem.dispose()

@@ -55,8 +55,10 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
         if (disposed) return
 
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+        // Hi-DPI screens already look sharp without MSAA; capping the ratio keeps phones cool.
+        const dpr = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5)
+        const renderer = new THREE.WebGLRenderer({ antialias: dpr < 1.4, powerPreference: 'high-performance' })
+        renderer.setPixelRatio(dpr)
         renderer.toneMapping = THREE.ACESFilmicToneMapping
         renderer.toneMappingExposure = 1.05
         renderer.domElement.className = 'tour__canvas'
@@ -120,7 +122,9 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
           renderer.setSize(w, h, false)
           camera.aspect = w / h
           camera.updateProjectionMatrix()
+          dirty = true
         }
+        let dirty = true
         const ro = new ResizeObserver(resize)
         ro.observe(el)
         resize()
@@ -172,7 +176,11 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
             camera.updateProjectionMatrix()
             camera.lookAt(controls.target)
             if (tween.t >= 1) { const done = tween.done; tween = null; done() }
-          } else controls.update()
+            dirty = true
+          } else if (controls.update()) dirty = true
+          // render on demand: an idle camera costs nothing
+          if (!dirty) return
+          dirty = false
           const inside = camera.position.y < 2.9 && camera.position.distanceTo(tmpA.fromArray(CENTER).setY(camera.position.y)) < 8
           for (const c of ceilings) c.visible = inside
           renderer.render(scene, camera)
