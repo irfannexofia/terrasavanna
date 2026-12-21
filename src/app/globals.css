@@ -872,3 +872,6 @@ em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
 @media (max-width: 760px), (pointer: coarse) {
   .site-header { backdrop-filter: none; background: color-mix(in srgb, var(--bg) 96%, transparent); }
 }
+
+.tour__start { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 0.6rem; padding: 1rem 1.6rem; border: 0; border-radius: 999px; background: var(--text-light); color: var(--text); font-size: 0.95rem; font-weight: 600; box-shadow: 0 18px 40px rgba(20, 17, 14, 0.28); cursor: pointer; transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease; }
+.tour__start:hover { transform: scale(1.05); box-shadow: 0 22px 50px rgba(20, 17, 14, 0.35); }

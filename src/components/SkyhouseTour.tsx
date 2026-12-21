@@ -34,6 +34,7 @@ const overviewFor = (aspect: number): Shot => {
 export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.webp', compact = false }: { poster?: string; compact?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const goRef = useRef<(key: string) => void>(() => {})
+  const startRef = useRef<() => void>(() => {})
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [progress, setProgress] = useState(0)
   const [room, setRoom] = useState<string>('overview')
@@ -56,7 +57,7 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
 
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         // Hi-DPI screens already look sharp without MSAA; capping the ratio keeps phones cool.
-        const dpr = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5)
+        let dpr = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5)
         const renderer = new THREE.WebGLRenderer({ antialias: dpr < 1.4, powerPreference: 'high-performance' })
         renderer.setPixelRatio(dpr)
         renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -160,6 +161,9 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
         const tmpA = new THREE.Vector3()
         const tmpB = new THREE.Vector3()
         let visible = true
+        let lastFrame = 0
+        let slow = 16
+        let frames = 0
         const vis = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
         vis.observe(el)
         renderer.setAnimationLoop(() => {
@@ -181,6 +185,19 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
           // render on demand: an idle camera costs nothing
           if (!dirty) return
           dirty = false
+          // adaptive resolution: drop the pixel ratio on devices that can't keep up
+          const now = performance.now()
+          if (lastFrame && now - lastFrame < 100) {
+            slow = slow * 0.9 + (now - lastFrame) * 0.1
+            if (++frames > 40 && slow > 26 && dpr > 0.8) {
+              dpr = Math.max(0.75, dpr - 0.25)
+              renderer.setPixelRatio(dpr)
+              resize()
+              frames = 0
+              slow = 16
+            }
+          }
+          lastFrame = now
           const inside = camera.position.y < 2.9 && camera.position.distanceTo(tmpA.fromArray(CENTER).setY(camera.position.y)) < 8
           for (const c of ceilings) c.visible = inside
           renderer.render(scene, camera)
@@ -209,15 +226,18 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
       }
     }
 
-    // Load the 1.9 MB model only when the viewer is about to scroll into view.
+    let started = false
+    const once = () => { if (!started) { started = true; start() } }
+    startRef.current = once
+    // On the homepage the model loads only on request; on the tour page, as it scrolls into view.
     const io = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       io.disconnect()
-      start()
-    }, { rootMargin: '300px 0px' })
-    io.observe(el)
+      once()
+    }, { rootMargin: '200px 0px' })
+    if (!compact) io.observe(el)
     return () => { disposed = true; io.disconnect(); cleanup() }
-  }, [])
+  }, [compact])
 
   const go = (key: string) => { setRoom(key); goRef.current(key) }
   const current = ROOMS.find((r) => r.key === room) ?? ROOMS[0]
@@ -228,13 +248,18 @@ export function SkyhouseTour({ poster = '/gallery/skyhouse-oak-render/living.web
         {state !== 'ready' && (
           <div className="tour__poster">
             <Image src={poster} alt="Render interior apartemen Sky House BSD karya Terra Savanna" fill sizes="(min-width: 900px) 80vw, 100vw" />
-            <div className="tour__status">
+            {!(state === 'idle' && compact) && <div className="tour__status">
               {state === 'error' ? <span>Model 3D tidak dapat dimuat di perangkat ini.</span> : <>
                 <Box size={18} />
                 <span>{state === 'loading' ? `Memuat model 3D… ${Math.round(progress * 100)}%` : 'Model 3D siap dimuat'}</span>
                 <i style={{ transform: `scaleX(${progress})` }} />
               </>}
-            </div>
+            </div>}
+            {state === 'idle' && compact && (
+              <button type="button" className="tour__start" onClick={() => startRef.current()}>
+                <Move3d size={18} /> Mulai tur 3D
+              </button>
+            )}
           </div>
         )}
         {state === 'ready' && <p className="tour__hint"><Move3d size={15} /> {room === 'overview' ? 'Geser untuk memutar' : 'Geser untuk melihat sekeliling'}</p>}
