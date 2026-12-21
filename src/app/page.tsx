@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { WhatsAppFab } from '@/components/WhatsAppFab'
 import { CTA } from '@/components/CTA'
 import { Marquee } from '@/components/Marquee'
 import { HomeGallery } from '@/components/HomeGallery'
@@ -9,11 +10,12 @@ import { SkyhouseTour } from '@/components/SkyhouseTour'
 import { Showreel } from '@/components/Showreel'
 import { HeroCinematic } from '@/components/HeroCinematic'
 import { IntroDoors } from '@/components/IntroDoors'
-import { JsonLd, SITE } from '@/lib/meta'
+import { Faq } from '@/components/blocks'
+import { JsonLd, SITE, SERVICES, HOME_FAQ, faqJsonLd } from '@/lib/meta'
 
 export const metadata = { alternates: { canonical: '/' } }
 
-const services = ['Apartment Interior', 'Residential Interior (Rumah & Villa)', 'Office Interior', 'Commercial Interior', 'Retail & Showroom Interior', 'Cafe & Restaurant Interior', 'Hotel & Hospitality Interior', 'Clinic & Beauty Salon Interior', 'Kitchen & Dining Interior', 'Custom Furniture & Cabinetry']
+const services = SERVICES
 
 const homeJsonLd = [
   {
@@ -31,6 +33,18 @@ const homeJsonLd = [
     contentUrl: `${SITE.url}/video/louise-showreel.mp4`,
     uploadDate: '2026-12-21',
     duration: 'PT14S',
+  },
+  faqJsonLd(HOME_FAQ),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${SITE.url}/#webpage`,
+    url: SITE.url,
+    name: 'Terra Savanna — Desain Interior & Build Apartemen dan Rumah di BSD',
+    inLanguage: 'id-ID',
+    isPartOf: { '@id': `${SITE.url}/#website` },
+    about: { '@id': `${SITE.url}/#business` },
+    dateModified: '2026-12-21',
   },
 ]
 
@@ -106,9 +120,20 @@ export default function HomePage() {
           <div data-reveal="clip"><HomeGallery /></div>
         </section>
 
+        <section className="shell section" id="faq">
+          <div className="section-head" data-reveal>
+            <div>
+              <p className="eyebrow">Questions</p>
+              <h2>Yang sering<br /><em>ditanyakan.</em></h2>
+            </div>
+          </div>
+          <div data-reveal><Faq items={HOME_FAQ} /></div>
+        </section>
+
         <CTA />
       </main>
       <Footer />
+      <WhatsAppFab />
     </>
   )
 }

@@ -40,9 +40,16 @@ export const metadata: Metadata = {
     locale: 'id_ID',
     siteName: SITE.name,
     url: SITE.url,
+    title: 'Terra Savanna — Desain Interior & Build di BSD',
+    description: 'Studio desain interior, design & build, dan custom furniture di BSD. Lihat portofolio, jelajahi desain apartemen dalam 3D, dan konsultasi gratis via WhatsApp.',
     images: [{ url: SITE.ogImage, width: 1200, height: 630, alt: 'Interior hunian hangat karya Terra Savanna' }],
   },
-  twitter: { card: 'summary_large_image', images: [SITE.ogImage] },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Terra Savanna — Desain Interior & Build di BSD',
+    description: 'Studio desain interior, design & build, dan custom furniture di BSD. Konsultasi gratis via WhatsApp.',
+    images: [SITE.ogImage],
+  },
 }
 
 export const viewport: Viewport = { themeColor: '#f4f1ed' }

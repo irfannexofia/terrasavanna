@@ -876,3 +876,8 @@ em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
 
 .tour__start { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 0.6rem; padding: 1rem 1.6rem; border: 0; border-radius: 999px; background: var(--text-light); color: var(--text); font-size: 0.95rem; font-weight: 600; box-shadow: 0 18px 40px rgba(20, 17, 14, 0.28); cursor: pointer; transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease; }
 .tour__start:hover { transform: scale(1.05); box-shadow: 0 22px 50px rgba(20, 17, 14, 0.35); }
+
+/* Floating WhatsApp shortcut */
+.wa-fab { position: fixed; z-index: 55; right: clamp(1rem, 2.5vw, 1.75rem); bottom: clamp(1rem, 2.5vw, 1.75rem); display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.7rem 1.1rem 0.7rem 0.8rem; border-radius: 999px; background: #1f6f4a; color: #fff; font-size: 0.85rem; font-weight: 600; box-shadow: 0 14px 34px rgba(20, 17, 14, 0.28); transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease; animation: fade-up 0.8s var(--ease-out) both 1.2s; }
+.wa-fab:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(20, 17, 14, 0.34); }
+@media (max-width: 640px) { .wa-fab { padding: 0.8rem; } .wa-fab span { display: none; } }

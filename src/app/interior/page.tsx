@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight, MapPin } from 'lucide-react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { WhatsAppFab } from '@/components/WhatsAppFab'
 import { CTA } from '@/components/CTA'
 import { BulletList, Faq, Process, ProjectGrid } from '@/components/blocks'
 import { JsonLd, breadcrumbJsonLd, faqJsonLd, pageMeta } from '@/lib/meta'
@@ -33,6 +34,7 @@ export default function InteriorPage() {
       <CTA title={<>Punya ruang untuk<br /><em>dibuat lebih berarti?</em></>} body="Ceritakan ruang dan cara hidupmu. Kami akan mulai dari sana." />
     </main>
     <Footer />
+      <WhatsAppFab />
   </>
 }
 

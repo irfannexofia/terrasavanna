@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { WhatsAppFab } from '@/components/WhatsAppFab'
 import { CTA } from '@/components/CTA'
 import { Faq } from '@/components/blocks'
 import { SkyhouseTour } from '@/components/SkyhouseTour'
@@ -98,5 +99,6 @@ export default function Tour3DPage() {
       <CTA title={<>Ingin unitmu<br /><em>dirancang seperti ini?</em></>} body="Kirim tipe unit dan kebutuhanmu. Kami mulai dari denah, lalu kita jalan-jalan di dalam desainnya bersama." />
     </main>
     <Footer />
+      <WhatsAppFab />
   </>
 }
