@@ -15,7 +15,7 @@ export function ServiceCard({ num, kicker, title, italic, desc, dark, href, labe
 }
 
 export function ProjectGrid() {
-  return <div className="project-grid">
+  return <div className="project-grid" data-stagger>
     {projects.map((project, index) => <div key={project.title} className={index === 0 ? 'project-card project-card--wide' : 'project-card'}>
       <div className="project-card__media"><Image src={project.image} alt={project.title} fill sizes="(min-width: 820px) 33vw, 100vw" /><span className="project-card__tag">0{index + 1}</span></div>
       <p className="project-card__type">{project.type}</p><h3>{project.title}</h3>
@@ -36,7 +36,7 @@ export function ListingGrid({ items, emptyText }: { items: { title: string; type
 }
 
 export function Process({ steps }: { steps: { num: string; title: string; body: string }[] }) {
-  return <div className="process-list">
+  return <div className="process-list" data-stagger>
     {steps.map((step) => <div key={step.num} className="process-item"><span className="process-item__num">{step.num}</span><h3>{step.title}</h3><p>{step.body}</p></div>)}
   </div>
 }

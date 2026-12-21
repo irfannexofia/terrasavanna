@@ -6,9 +6,10 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 
 const links = [
-  { href: '/#services', label: 'Our Services' },
+  { href: '/interior', label: 'Interior' },
+  { href: '/tur-3d-sky-house-bsd', label: 'Tur 3D' },
+  { href: '/#projects', label: 'Portfolio' },
   { href: '/#coverage', label: 'Coverage Area' },
-  { href: '/#about', label: 'Tentang' },
 ]
 
 export function Header({ active }: { active?: string }) {
